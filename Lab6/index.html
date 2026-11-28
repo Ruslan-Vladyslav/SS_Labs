@@ -1,0 +1,158 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Auth0 OAuth2 Authorization Code Flow</title>
+    <script src="https://unpkg.com/axios/dist/axios.min.js"></script>
+
+    <style>
+        body {
+            margin: 0;
+            min-height: 100vh;
+            font-family: Arial, sans-serif;
+            display: grid;
+            place-items: center;
+            background-color: #3a3a3a;
+        }
+
+        #main-holder {
+            width: 360px;
+            max-width: 90%;
+            padding: 30px;
+            display: grid;
+            justify-items: center;
+            background-color: white;
+            border-radius: 7px;
+            box-shadow: 0 0 5px 2px black;
+        }
+
+        button {
+            width: 100%;
+            padding: 12px;
+            border: none;
+            border-radius: 5px;
+            color: white;
+            background-color: #3a3a3a;
+            cursor: pointer;
+            font-size: 15px;
+        }
+
+        button:hover {
+            background-color: #555;
+        }
+
+        #logout {
+            background-color: #8a0000;
+        }
+
+        #message {
+            text-align: center;
+            font-size: 13px;
+        }
+
+        .hidden {
+            display: none;
+        }
+    </style>
+</head>
+
+<body>
+
+<main id="main-holder">
+    <h1 id="login-header">Auth0 Login</h1>
+
+    <div id="login-panel">
+        <p>Sign in using Auth0 Login</p>
+
+        <button id="login-button" class="auth-button">
+            Login
+        </button>
+    </div>
+
+    <div id="user-panel" class="hidden">
+        <h2 id="welcome-message"></h2>
+        <p id="token-status"></p>
+
+        <button id="logout" class="auth-button">
+            Logout
+        </button>
+    </div>
+
+    <p id="message"></p>
+</main>
+
+<script>
+    const loginPanel = document.getElementById('login-panel');
+    const userPanel = document.getElementById('user-panel');
+    const message = document.getElementById('message');
+
+    document.getElementById('login-button')
+        .addEventListener('click', () => {
+
+            window.location.href = '/login';
+
+        });
+
+    function showUser(username, expiresAt) {
+
+        loginPanel.classList.add('hidden');
+        userPanel.classList.remove('hidden');
+
+        document.getElementById('login-header').textContent =
+            'User Information';
+        document.getElementById('welcome-message').textContent =
+            `Hello, ${username}!`;
+        document.getElementById('token-status').textContent =
+            'Access Token is valid. Expiration: ' +
+            new Date(expiresAt).toLocaleTimeString();
+
+    }
+
+    async function checkSession() {
+        try {
+            const response = await axios.get('/api/session');
+
+            showUser(
+                response.data.username,
+                response.data.expiresAt
+            );
+
+            message.textContent = '';
+
+        } catch (error) {
+
+            loginPanel.classList.remove('hidden');
+            userPanel.classList.add('hidden');
+
+            document.getElementById('login-header').textContent =
+                'Auth0 Login';
+        }
+    }
+    document.getElementById('logout')
+    .addEventListener('click', () => {
+        window.location.href = '/logout';
+    });
+
+    setInterval(async () => {
+        if (userPanel.classList.contains('hidden')) {
+            return;
+        }
+
+        try {
+            const response = await axios.get('/api/session');
+
+            document.getElementById('token-status').textContent =
+                'Access Token is valid. Expiration: ' +
+                new Date(response.data.expiresAt).toLocaleTimeString();
+
+        } catch (error) {
+            window.location.reload();
+        }
+    }, 30000);
+    checkSession();
+</script>
+</body>
+</html>
